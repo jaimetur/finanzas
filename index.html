@@ -7,42 +7,50 @@
 <meta name="theme-color" content="#1f6fe0">
 <link rel="apple-touch-icon" sizes="180x180" href="icono180.png"><link rel="icon" type="image/png" sizes="192x192" href="icono192.png"><link rel="manifest" href="manifest.json">
 <style>
-:root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0}
+:root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0}body.dentro{overflow:hidden;overscroll-behavior:none}
 body{font:17px/1.5 -apple-system,system-ui,Roboto,sans-serif;background:#fff;color:#14161c}
 main{max-width:420px;margin:auto;padding:max(40px,env(safe-area-inset-top)) 24px 40px;text-align:center}
 main img{width:96px;border-radius:22px}h1{font-size:26px;margin:14px 0 20px}ol{text-align:left;padding-left:24px}li{margin:10px 0}
 button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#1f6fe0;color:#fff;font:600 17px/1.3 inherit;font-family:inherit;text-decoration:none;margin-top:14px}
-.s{background:none;color:#1f6fe0}
-#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#fff}
+.s{background:none;color:#1f6fe0}#ver{color:#8a90a0;font-size:12px}
+#medida{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1}#app{position:absolute;top:0;left:0;right:0;height:100%;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#fff}
 #app iframe{width:100%;height:100%;border:0;display:block}[hidden]{display:none!important}
 @media(prefers-color-scheme:dark){body{background:#101218;color:#eceef4}#app{background:#191e24}.s{color:#8ab4ff}}
 </style></head><body>
 <main id="ins" hidden><img src="icono192.png" alt=""><h1>Finanzas</h1>
 <ol id="ios" hidden><li>Pulsa <b>Compartir</b> en Safari (si no lo ves, está en el botón <b>···</b>).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Pulsa <b>Añadir</b>.</li></ol>
 <ol id="and" hidden><li>Abre el menú <b>⋮</b> de Chrome.</li><li>Elige <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</li></ol>
-<button id="bi" hidden>Instalar en este móvil</button><button id="ab" class="s">Abrir Finanzas sin instalar</button></main>
-<div id="app" hidden></div>
+<button id="bi" hidden>Instalar en este móvil</button><button id="ab" class="s">Abrir Finanzas sin instalar</button><p id="ver"></p></main>
+<div id="medida"></div><div id="app" hidden></div>
 <script>
 (function () {
+  var V = '6';
+  /* iOS puede guardar una copia vieja: al abrir, y antes de que haya nada a medias, se comprueba si hay otra versión. */
+  try { fetch('version.txt', { cache: 'no-store' }).then(function (x) { return x.ok ? x.text() : ''; }).then(function (n) { n = n.trim(); if (/^\d+$/.test(n) && +n > +V && performance.now() < 4000 && location.search !== '?v=' + n) location.replace('./?v=' + n); }).catch(function () { }); } catch (x) { }
   var WEB = 'https://script.google.com/macros/s/AKfycbyUFhrDPT3DyL3yh_GkfN51EyOhsbeQskvqnL5-kqCxZJkDEcV3c7NAIe1cWQW7TyWm7A/exec?entrada=1';
   var ORIGEN = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/, CLAVE = 'fzSesion', $ = function (i) { return document.getElementById(i); }, marco = null;
-  function abre() { if (marco) return; $('ins').hidden = true; $('app').hidden = false; marco = document.createElement('iframe'); marco.title = 'Finanzas'; marco.allow = 'web-share; clipboard-read; clipboard-write; fullscreen'; marco.src = WEB; $('app').appendChild(marco); }
+  function abre() { if (marco) return; document.body.classList.add('dentro'); $('ins').hidden = true; $('app').hidden = false; marco = document.createElement('iframe'); marco.title = 'Finanzas'; marco.allow = 'web-share; clipboard-read; clipboard-write; fullscreen'; marco.src = WEB; $('app').appendChild(marco); mide(); }
+  /* El marco va en el flujo de la página, no fijo: si iOS desplaza la página, lo que se ve y lo que responde se mueven juntos. */
+  function mide() { var h = Math.round($('medida').getBoundingClientRect().height); if (marco && h > 100) $('app').style.height = h + 'px'; }
   /* La sesión se guarda aquí porque iOS borra al cerrar lo que guarda una página incrustada. Solo se habla con un marco que esté dentro de la web de Finanzas. */
   function dentro(w) { try { for (var i = 0; w && i < 5; i++) { if (w === marco.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } } catch (x) { } return false; }
   addEventListener('message', function (m) {
     var d = m.data; if (!marco || !d || !ORIGEN.test(m.origin) || !dentro(m.source)) return;
-    if (d.finanzas === 'pide') { var s = ''; try { s = localStorage.getItem(CLAVE) || ''; } catch (x) { } m.source.postMessage({ finanzas: 'sesion', s: s }, m.origin); }
+    if (d.finanzas === 'pide') { var s = ''; try { s = localStorage.getItem(CLAVE) || ''; } catch (x) { } m.source.postMessage({ finanzas: 'sesion', s: s, v: V }, m.origin); }
+    if (d.finanzas === 'estado') m.source.postMessage({ finanzas: 'estado', v: V, t: estado() }, m.origin);
     if (d.finanzas === 'guarda' && typeof d.s === 'string' && d.s.length < 200) try { d.s ? localStorage.setItem(CLAVE, d.s) : localStorage.removeItem(CLAVE); } catch (x) { }
   });
   /* Al girar, al volver de otra app o al cerrar el teclado, iOS puede dejar la página desplazada por dentro: se ve bien, pero los toques caen en otro sitio y el menú de abajo no responde (WebKit 322083).
      Se devuelve al origen con un desplazamiento de un punto y se obliga a recolocar el marco. No recarga nada. */
-  var vv = window.visualViewport, relojes = [], ocupado = false;
+  var veces = 0, fuera = 0, vv = window.visualViewport, relojes = [], ocupado = false;
   function teclado() { return !!vv && innerHeight - vv.height > 120; }
+  /* Medidas de la pantalla, sin ningún dato personal, para diagnosticar desde un iPhone. */
+  function estado() { var f = marco.getBoundingClientRect(); return [innerWidth + 'x' + innerHeight, 'pantalla ' + screen.width + 'x' + screen.height, 'marco ' + Math.round(f.top) + '-' + Math.round(f.bottom), 'visible ' + (vv ? Math.round(vv.height) + '+' + Math.round(vv.offsetTop) : '?'), 'desp ' + Math.round(scrollY) + '/' + Math.round(document.body.getBoundingClientRect().top), 'recolocada ' + veces, 'fuera ' + fuera].join(' · '); }
   function endereza(forzar) {
     if (!marco || ocupado || document.hidden || teclado() || vv && vv.scale > 1.01) return;
     if (!forzar && !(vv && vv.offsetTop > .5) && !scrollY && Math.abs(document.body.getBoundingClientRect().top) < .5) return;
     ocupado = true; var r = document.documentElement; r.style.height = 'calc(100% + 2px)'; scrollTo(0, 1); marco.style.height = 'calc(100% - 1px)';
-    var fin = false, vuelve = function () { if (fin) return; fin = true; scrollTo(0, 0); r.style.height = ''; marco.style.height = ''; setTimeout(function () { ocupado = false; }, 60); };
+    var fin = false, vuelve = function () { if (fin) return; fin = true; scrollTo(0, 0); r.style.height = ''; mide(); veces++; marco.style.height = ''; setTimeout(function () { ocupado = false; }, 60); };
     requestAnimationFrame(function () { requestAnimationFrame(vuelve); }); setTimeout(vuelve, 150);
   }
   /* La primera pasada tras girar o volver es siempre; las demás, solo si sigue desplazada. */
@@ -52,9 +60,12 @@ button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;back
     relojes = [350, 900, 1800].map(function (ms) { return setTimeout(function () { var o = obliga; obliga = false; endereza(o); }, ms); });
   }
   function pide_(forzar) { return function () { if (!ocupado) repasa(forzar); }; }
-  addEventListener('orientationchange', pide_(true)); addEventListener('pageshow', pide_(true)); addEventListener('resize', pide_(false)); addEventListener('scroll', pide_(false));
+  addEventListener('orientationchange', pide_(true)); addEventListener('pageshow', pide_(true)); addEventListener('resize', function () { mide(); pide_(false)(); }); addEventListener('scroll', pide_(false));
+  /* Un toque que llega aquí en vez de al marco es señal de que está descolocado. */
+  document.addEventListener('touchstart', function (t) { if (marco && t.target !== marco) { fuera++; endereza(true); } }, { passive: true });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) pide_(true)(); });
   if (vv) { vv.addEventListener('resize', pide_(false)); vv.addEventListener('scroll', pide_(false)); }
+  $('ver').textContent = 'Versión ' + V;
   if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return abre();
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, and = /Android/.test(navigator.userAgent), pide = null;
   if (!ios && !and) return abre();
