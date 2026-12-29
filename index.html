@@ -34,6 +34,27 @@ button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;back
     if (d.finanzas === 'pide') { var s = ''; try { s = localStorage.getItem(CLAVE) || ''; } catch (x) { } m.source.postMessage({ finanzas: 'sesion', s: s }, m.origin); }
     if (d.finanzas === 'guarda' && typeof d.s === 'string' && d.s.length < 200) try { d.s ? localStorage.setItem(CLAVE, d.s) : localStorage.removeItem(CLAVE); } catch (x) { }
   });
+  /* Al girar, al volver de otra app o al cerrar el teclado, iOS puede dejar la página desplazada por dentro: se ve bien, pero los toques caen en otro sitio y el menú de abajo no responde (WebKit 322083).
+     Se devuelve al origen con un desplazamiento de un punto y se obliga a recolocar el marco. No recarga nada. */
+  var vv = window.visualViewport, relojes = [], ocupado = false;
+  function teclado() { return !!vv && innerHeight - vv.height > 120; }
+  function endereza(forzar) {
+    if (!marco || ocupado || document.hidden || teclado() || vv && vv.scale > 1.01) return;
+    if (!forzar && !(vv && vv.offsetTop > .5) && !scrollY && Math.abs(document.body.getBoundingClientRect().top) < .5) return;
+    ocupado = true; var r = document.documentElement; r.style.height = 'calc(100% + 2px)'; scrollTo(0, 1); marco.style.height = 'calc(100% - 1px)';
+    var fin = false, vuelve = function () { if (fin) return; fin = true; scrollTo(0, 0); r.style.height = ''; marco.style.height = ''; setTimeout(function () { ocupado = false; }, 60); };
+    requestAnimationFrame(function () { requestAnimationFrame(vuelve); }); setTimeout(vuelve, 150);
+  }
+  /* La primera pasada tras girar o volver es siempre; las demás, solo si sigue desplazada. */
+  var obliga = false;
+  function repasa(forzar) {
+    obliga = obliga || forzar; relojes.forEach(clearTimeout);
+    relojes = [350, 900, 1800].map(function (ms) { return setTimeout(function () { var o = obliga; obliga = false; endereza(o); }, ms); });
+  }
+  function pide_(forzar) { return function () { if (!ocupado) repasa(forzar); }; }
+  addEventListener('orientationchange', pide_(true)); addEventListener('pageshow', pide_(true)); addEventListener('resize', pide_(false)); addEventListener('scroll', pide_(false));
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pide_(true)(); });
+  if (vv) { vv.addEventListener('resize', pide_(false)); vv.addEventListener('scroll', pide_(false)); }
   if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return abre();
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, and = /Android/.test(navigator.userAgent), pide = null;
   if (!ios && !and) return abre();
