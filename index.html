@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Finanzas</title>
+<meta name="apple-mobile-web-app-title" content="Finanzas"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f6fe0">
+<link rel="apple-touch-icon" sizes="180x180" href="icono180.png"><link rel="icon" type="image/png" sizes="192x192" href="icono192.png"><link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:17px/1.5 -apple-system,system-ui,Roboto,sans-serif;background:#fff;color:#14161c}
+main{max-width:420px;margin:auto;padding:max(40px,env(safe-area-inset-top)) 24px 40px;text-align:center}
+main img{width:96px;border-radius:22px}h1{font-size:26px;margin:14px 0 20px}ol{text-align:left;padding-left:24px}li{margin:10px 0}
+button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#1f6fe0;color:#fff;font:600 17px/1.3 inherit;font-family:inherit;text-decoration:none;margin-top:14px}
+.s{background:none;color:#1f6fe0}
+#app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:inherit}
+#app iframe{width:100%;height:100%;border:0;display:block}[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){body{background:#101218;color:#eceef4}.s{color:#8ab4ff}}
+</style></head><body>
+<main id="ins" hidden><img src="icono192.png" alt=""><h1>Finanzas</h1>
+<ol id="ios" hidden><li>Pulsa <b>Compartir</b> en Safari (si no lo ves, está en el botón <b>···</b>).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Pulsa <b>Añadir</b>.</li></ol>
+<ol id="and" hidden><li>Abre el menú <b>⋮</b> de Chrome.</li><li>Elige <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</li></ol>
+<button id="bi" hidden>Instalar en este móvil</button><button id="ab" class="s">Abrir Finanzas sin instalar</button></main>
+<div id="app" hidden></div>
+<script>
+(function () {
+  var WEB = 'https://script.google.com/macros/s/AKfycbyUFhrDPT3DyL3yh_GkfN51EyOhsbeQskvqnL5-kqCxZJkDEcV3c7NAIe1cWQW7TyWm7A/exec';
+  var ORIGEN = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/, CLAVE = 'fzSesion', $ = function (i) { return document.getElementById(i); }, marco = null;
+  function abre() { if (marco) return; $('ins').hidden = true; $('app').hidden = false; marco = document.createElement('iframe'); marco.title = 'Finanzas'; marco.allow = 'web-share; clipboard-read; clipboard-write; fullscreen'; marco.src = WEB; $('app').appendChild(marco); }
+  /* La sesión se guarda aquí porque iOS borra al cerrar lo que guarda una página incrustada. Solo se habla con un marco que esté dentro de la web de Finanzas. */
+  function dentro(w) { try { for (var i = 0; w && i < 5; i++) { if (w === marco.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } } catch (x) { } return false; }
+  addEventListener('message', function (m) {
+    var d = m.data; if (!marco || !d || !ORIGEN.test(m.origin) || !dentro(m.source)) return;
+    if (d.finanzas === 'pide') { var s = ''; try { s = localStorage.getItem(CLAVE) || ''; } catch (x) { } m.source.postMessage({ finanzas: 'sesion', s: s }, m.origin); }
+    if (d.finanzas === 'guarda' && typeof d.s === 'string' && d.s.length < 200) try { d.s ? localStorage.setItem(CLAVE, d.s) : localStorage.removeItem(CLAVE); } catch (x) { }
+  });
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return abre();
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, and = /Android/.test(navigator.userAgent), pide = null;
+  if (!ios && !and) return abre();
+  $('ins').hidden = false; $(ios ? 'ios' : 'and').hidden = false; $('ab').onclick = abre;
+  addEventListener('beforeinstallprompt', function (x) { x.preventDefault(); pide = x; $('bi').hidden = false; $('and').hidden = true; });
+  $('bi').onclick = function () { if (pide) { pide.prompt(); pide = null; $('bi').hidden = true; $('and').hidden = false; } };
+})();
+</script></body></html>
