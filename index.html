@@ -24,7 +24,7 @@ button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;back
 <div id="app" hidden></div>
 <script>
 (function () {
-  var WEB = 'https://script.google.com/macros/s/AKfycbyUFhrDPT3DyL3yh_GkfN51EyOhsbeQskvqnL5-kqCxZJkDEcV3c7NAIe1cWQW7TyWm7A/exec';
+  var WEB = 'https://script.google.com/macros/s/AKfycbyUFhrDPT3DyL3yh_GkfN51EyOhsbeQskvqnL5-kqCxZJkDEcV3c7NAIe1cWQW7TyWm7A/exec?entrada=1';
   var ORIGEN = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/, CLAVE = 'fzSesion', $ = function (i) { return document.getElementById(i); }, marco = null;
   function abre() { if (marco) return; $('ins').hidden = true; $('app').hidden = false; marco = document.createElement('iframe'); marco.title = 'Finanzas'; marco.allow = 'web-share; clipboard-read; clipboard-write; fullscreen'; marco.src = WEB; $('app').appendChild(marco); }
   /* La sesión se guarda aquí porque iOS borra al cerrar lo que guarda una página incrustada. Solo se habla con un marco que esté dentro de la web de Finanzas. */
