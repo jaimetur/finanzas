@@ -14,21 +14,22 @@ main img{width:96px;border-radius:22px}h1{font-size:26px;margin:14px 0 20px}ol{t
 button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:#1f6fe0;color:#fff;font:600 17px/1.3 inherit;font-family:inherit;text-decoration:none;margin-top:14px}
 .s{background:none;color:#1f6fe0}#ver{color:#8a90a0;font-size:12px}
 #medida{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1}#app{position:absolute;top:0;left:0;right:0;height:100%;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#fff}
-#app iframe{width:100%;height:100%;border:0;display:block}[hidden]{display:none!important}
-@media(prefers-color-scheme:dark){body{background:#101218;color:#eceef4}#app{background:#191e24}.s{color:#8ab4ff}}
+#app iframe{width:100%;height:100%;border:0;display:block}#toca{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#fff;padding:24px}#toca div{width:100%;max-width:320px;text-align:center}#toca img{width:80px;border-radius:19px}[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){body{background:#101218;color:#eceef4}#app,#toca{background:#191e24}.s{color:#8ab4ff}}
 </style></head><body>
 <main id="ins" hidden><img src="icono192.png" alt=""><h1>Finanzas</h1>
 <ol id="ios" hidden><li>Pulsa <b>Compartir</b> en Safari (si no lo ves, está en el botón <b>···</b>).</li><li>Elige <b>Añadir a pantalla de inicio</b>.</li><li>Pulsa <b>Añadir</b>.</li></ol>
 <ol id="and" hidden><li>Abre el menú <b>⋮</b> de Chrome.</li><li>Elige <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</li></ol>
 <button id="bi" hidden>Instalar en este móvil</button><button id="ab" class="s">Abrir Finanzas sin instalar</button><p id="ver"></p></main>
 <div id="medida"></div><div id="app" hidden></div>
+<div id="toca" hidden><div><img src="icono192.png" alt=""><h1>Finanzas</h1><button id="tsi"></button><button id="tno" class="s">Usar el PIN</button></div></div>
 <script>
 (function () {
-  var V = '6';
+  var V = '7';
   /* iOS puede guardar una copia vieja: al abrir, y antes de que haya nada a medias, se comprueba si hay otra versión. */
   try { fetch('version.txt', { cache: 'no-store' }).then(function (x) { return x.ok ? x.text() : ''; }).then(function (n) { n = n.trim(); if (/^\d+$/.test(n) && +n > +V && performance.now() < 4000 && location.search !== '?v=' + n) location.replace('./?v=' + n); }).catch(function () { }); } catch (x) { }
   var WEB = 'https://script.google.com/macros/s/AKfycbyUFhrDPT3DyL3yh_GkfN51EyOhsbeQskvqnL5-kqCxZJkDEcV3c7NAIe1cWQW7TyWm7A/exec?entrada=1';
-  var ORIGEN = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/, CLAVE = 'fzSesion', $ = function (i) { return document.getElementById(i); }, marco = null;
+  var ORIGEN = /^https:\/\/n-[a-z0-9-]+-script\.googleusercontent\.com$/, CLAVE = 'fzSesion', BLOQ = 'fzBloqueo', BIO = 'fzBio', $ = function (i) { return document.getElementById(i); }, marco = null;
   function abre() { if (marco) return; document.body.classList.add('dentro'); $('ins').hidden = true; $('app').hidden = false; marco = document.createElement('iframe'); marco.title = 'Finanzas'; marco.allow = 'web-share; clipboard-read; clipboard-write; fullscreen'; marco.src = WEB; $('app').appendChild(marco); mide(); }
   /* El marco va en el flujo de la página, no fijo: si iOS desplaza la página, lo que se ve y lo que responde se mueven juntos. */
   function mide() { var h = Math.round($('medida').getBoundingClientRect().height); if (marco && h > 100) $('app').style.height = h + 'px'; }
@@ -36,10 +37,36 @@ button,.b{display:block;width:100%;padding:14px;border:0;border-radius:12px;back
   function dentro(w) { try { for (var i = 0; w && i < 5; i++) { if (w === marco.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } } catch (x) { } return false; }
   addEventListener('message', function (m) {
     var d = m.data; if (!marco || !d || !ORIGEN.test(m.origin) || !dentro(m.source)) return;
-    if (d.finanzas === 'pide') { var s = ''; try { s = localStorage.getItem(CLAVE) || ''; } catch (x) { } m.source.postMessage({ finanzas: 'sesion', s: s, v: V }, m.origin); }
+    if (d.finanzas === 'pide') m.source.postMessage({ finanzas: 'sesion', s: lee(CLAVE), v: V, b: lee(BLOQ), bio: hayBio }, m.origin);
     if (d.finanzas === 'estado') m.source.postMessage({ finanzas: 'estado', v: V, t: estado() }, m.origin);
-    if (d.finanzas === 'guarda' && typeof d.s === 'string' && d.s.length < 200) try { d.s ? localStorage.setItem(CLAVE, d.s) : localStorage.removeItem(CLAVE); } catch (x) { }
+    if (d.finanzas === 'guarda' && typeof d.s === 'string' && d.s.length < 200) pon(CLAVE, d.s);
+    if (d.finanzas === 'guarda' && typeof d.b === 'string' && d.b.length < 500) pon(BLOQ, d.b);
+    if (d.finanzas === 'bioPide') { var w = m.source, o = m.origin, da = function (r) { try { r.finanzas = 'bio'; r.q = d.q; w.postMessage(r, o); } catch (x) { } }; bio(d.q, d.k).then(da, function () { da({ ok: false }); }); }
   });
+  function lee(k) { try { return localStorage.getItem(k) || ''; } catch (x) { return ''; } }
+  function pon(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (x) { } }
+  /* Face ID o huella. Solo se puede pedir aquí: el marco de Google no lo permite. El móvil guarda una llave de acceso de esta página, y aquí queda un secreto que se entrega a Finanzas cuando el móvil ha reconocido a la persona. Es opcional: si nadie lo activa, no se pide nada. */
+  var hayBio = false, hex = function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }, azar = function (n) { return crypto.getRandomValues(new Uint8Array(n)); };
+  function miraBio() { try { return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (x) { return hayBio = x === true; }, function () { return false; }); } catch (x) { return Promise.resolve(false); } }
+  miraBio();
+  function bio(q, k) {
+    if (q === 'hay') return miraBio().then(function (x) { return { ok: x }; });
+    if (q === 'quita') { pon(BIO, ''); return Promise.resolve({ ok: true }); }
+    if (q === 'pon') { if (typeof k !== 'string' || !/^[0-9a-f]{64}$/.test(k)) return Promise.resolve({ ok: false }); return toca('Activar Face ID o huella', function () {
+      return navigator.credentials.create({ publicKey: { challenge: azar(32), rp: { name: 'Finanzas' }, user: { id: azar(16), name: 'Finanzas', displayName: 'Finanzas' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } });
+    }).then(function (c) { if (!c) return { ok: false }; pon(BIO, JSON.stringify({ id: hex(c.rawId), k: k })); return { ok: true }; }); }
+    if (q === 'abre') { var g = null; try { g = JSON.parse(lee(BIO)); } catch (x) { } if (!g) return Promise.resolve({ ok: false }); return toca('Usar Face ID o huella', function () {
+      return navigator.credentials.get({ publicKey: { challenge: azar(32), allowCredentials: [{ type: 'public-key', id: new Uint8Array(g.id.match(/../g).map(function (x) { return parseInt(x, 16); })), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
+    }).then(function (c) { return c && new Uint8Array(c.response.authenticatorData)[32] & 4 ? { ok: true, k: g.k } : { ok: false }; }); }
+    return Promise.resolve({ ok: false });
+  }
+  /* Algunos móviles solo lo permiten justo después de tocar esta página: si se niega al instante, se pone un botón. */
+  function toca(t, f) {
+    var i = Date.now(); return f().catch(function (x) {
+      if (!x || x.name !== 'NotAllowedError' && x.name !== 'SecurityError' || Date.now() - i > 600) throw x;
+      return new Promise(function (ok, mal) { var d = $('toca'), fin = function () { d.hidden = true; }; $('tsi').textContent = t; d.hidden = false; $('tsi').onclick = function () { fin(); f().then(ok, mal); }; $('tno').onclick = function () { fin(); ok(null); }; });
+    });
+  }
   /* Al girar, al volver de otra app o al cerrar el teclado, iOS puede dejar la página desplazada por dentro: se ve bien, pero los toques caen en otro sitio y el menú de abajo no responde (WebKit 322083).
      Se devuelve al origen con un desplazamiento de un punto y se obliga a recolocar el marco. No recarga nada. */
   var veces = 0, fuera = 0, vv = window.visualViewport, relojes = [], ocupado = false;
